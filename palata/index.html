@@ -259,6 +259,11 @@ const CJ0=[
 ['odvoz_z',2,'Utovar i odvoz viška zemlje','m³',0,14],
 ['zatrp',2,'Zatrpavanje oko temelja s nabijanjem','m³',0,9],
 ['tampon',2,'Tamponski sloj kamenog materijala d=30 cm s nabijanjem','m²',9,5,[['Kameni materijal 0–63 mm','m³',.33,10]]],
+['tampon_m3',2,'Tamponski sloj kamenog materijala s nabijanjem (po m³)','m³',27,15,[['Kameni materijal 0–63 mm','m³',1.15,5]]],
+['podl_m3',3,'Podložni beton C12/15 (po m³)','m³',105,50,[['Beton C12/15','m³',1.03,0]]],
+['oplata',3,'Oplata – izrada, postava i skidanje (glatka)','m²',7,15],
+['armatura',3,'Armatura B500B – dobava, savijanje i postava','kg',1.15,0.6,[['Armatura B500B','kg',1.05,0]]],
+['ab_m3',3,'Betoniranje AB konstrukcija C25/30 (zidovi, ploče, grede) – beton i ugradnja','m³',140,70,[['Beton C25/30','m³',1.03,0]]],
 ['podl',3,'Podložni beton C12/15 d=10 cm','m²',11,5,[['Beton C12/15','m³',.1,5]]],
 ['temelj',3,'Temeljne trake C25/30 s oplatom i armaturom','m³',185,95,[['Beton C25/30','m³',1,3],['Armatura B500B','kg',60,5]]],
 ['ploca_tlo',3,'AB podna ploča na tlu d=15 cm, C25/30, mreža Q-188','m²',30,14,[['Beton C25/30','m³',.15,3],['Armaturna mreža Q-188 (6×2,15 m)','kom',.1,0]]],
@@ -368,14 +373,14 @@ const defP=t=>Object.fromEntries(TPL[t].par.filter(x=>x.k).map(x=>[x.k,x.d]));
 /* ---------- stanje i spremanje ---------- */
 const LSK='gradipro_v1';
 const VODO={naziv:'PALATA d.o.o.',adresa:'Put Izvora 13, Komolac',oib:'80666047776',tel:'Tel/fax: 020 456 288'};
-const defState=()=>({v:1,upd:0,firma:{naziv:VODO.naziv,adresa:VODO.adresa,oib:VODO.oib||'',iban:'',tel:VODO.tel,email:'',web:VODO.web||'',logo:VODO.logo||'',pdv:true,stopa:25,nap:'Ponuda vrijedi 30 dana od datuma izdavanja.\nPlaćanje po privremenim situacijama prema izvedenim radovima.\nCijene ne uključuju radove koji nisu navedeni u ponudi.',broj:1,izradio:''},cjenik:defCjenik(),proc:{roh:450,vroh:750,kljuc:1250},projekti:[],seeded:false,vodo:1});
+const defState=()=>({v:1,upd:0,firma:{naziv:VODO.naziv,adresa:VODO.adresa,oib:VODO.oib||'',iban:'',tel:VODO.tel,email:'',web:VODO.web||'',logo:VODO.logo||'',pdv:true,stopa:25,nap:'Ponuda vrijedi 30 dana od datuma izdavanja.\nPlaćanje po privremenim situacijama prema izvedenim radovima.\nCijene ne uključuju radove koji nisu navedeni u ponudi.',broj:1,izradio:''},cjenik:defCjenik(),proc:{roh:450,vroh:750,kljuc:1250},projekti:[],seeded:false,vodo:1,cjVer:2});
 let S=defState();
-const fixState=o=>{const d=defState();o=o&&typeof o==='object'?o:{};o.firma=Object.assign(d.firma,o.firma||{});if(!Array.isArray(o.cjenik)||!o.cjenik.length)o.cjenik=d.cjenik;o.proc=Object.assign(d.proc,o.proc||{});if(!o.nauc||typeof o.nauc!=='object')o.nauc={};if(!Array.isArray(o.projekti))o.projekti=[];o.projekti.forEach(p=>{p.items=p.items||[];p.sit=p.sit||[];p.tro=p.tro||[];p.p=p.p||{}});o.upd=o.upd||0;o.v=1;if(!o.vodo){if(!String(o.firma.naziv||'').trim())Object.assign(o.firma,VODO);o.vodo=1}if(!o.logoSeed){if(!o.firma.logo&&VODO.logo)o.firma.logo=VODO.logo;o.logoSeed=1}return o};
+const fixState=o=>{const d=defState();o=o&&typeof o==='object'?o:{};o.firma=Object.assign(d.firma,o.firma||{});if(!Array.isArray(o.cjenik)||!o.cjenik.length)o.cjenik=d.cjenik;o.proc=Object.assign(d.proc,o.proc||{});if(!o.nauc||typeof o.nauc!=='object')o.nauc={};if((o.cjVer||1)<2){const have=new Set(o.cjenik.map(x=>x.c));defCjenik().forEach(x=>{if(['tampon_m3','podl_m3','oplata','armatura','ab_m3'].includes(x.c)&&!have.has(x.c))o.cjenik.push(x)});o.cjVer=2}if(!Array.isArray(o.projekti))o.projekti=[];o.projekti.forEach(p=>{p.items=p.items||[];p.sit=p.sit||[];p.tro=p.tro||[];p.p=p.p||{}});o.upd=o.upd||0;o.v=1;if(!o.vodo){if(!String(o.firma.naziv||'').trim())Object.assign(o.firma,VODO);o.vodo=1}if(!o.logoSeed){if(!o.firma.logo&&VODO.logo)o.firma.logo=VODO.logo;o.logoSeed=1}return o};
 try{const raw=localStorage.getItem(LSK);if(raw)S=fixState(JSON.parse(raw))}catch(e){}
 let svT=null,DB=null,UID=null,DL=null,lastW={},pushing=false,again=false;
 function save(){S.upd=Date.now();clearTimeout(svT);svT=setTimeout(persist,400)}
 function persist(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}cloudPush()}
-const cfgObj=()=>({firma:S.firma,cjenik:S.cjenik,proc:S.proc,seeded:S.seeded,vodo:S.vodo,logoSeed:S.logoSeed,nauc:S.nauc||{},ids:S.projekti.map(p=>p.id)});
+const cfgObj=()=>({firma:S.firma,cjenik:S.cjenik,proc:S.proc,seeded:S.seeded,vodo:S.vodo,cjVer:S.cjVer,logoSeed:S.logoSeed,nauc:S.nauc||{},ids:S.projekti.map(p=>p.id)});
 async function cloudPush(){if(!DB)return;if(pushing){again=true;return}pushing=true;
  try{const col=DB.collection('data/users/'+UID);const want={cfg:JSON.stringify(cfgObj())};S.projekti.forEach(p=>want['p-'+p.id]=JSON.stringify(p));
   for(const k in want){if(lastW[k]!==want[k]){await col.doc(k).set({json:want[k],upd:S.upd});lastW[k]=want[k]}}
@@ -385,7 +390,7 @@ async function cloudPush(){if(!DB)return;if(pushing){again=true;return}pushing=t
 async function cloudPull(){const col=DB.collection('data/users/'+UID);
  const snap=await Promise.race([col.get(),new Promise((_,rj)=>setTimeout(()=>rj('t'),10000))]);
  const docs={};snap.docs.forEach(d=>{const x=d.data();if(x&&typeof x.json==='string')docs[d.id]=x});
- if(docs.cfg&&(docs.cfg.upd||0)>(S.upd||0)){try{const c=JSON.parse(docs.cfg.json);const n=fixState({firma:c.firma,cjenik:c.cjenik,proc:c.proc,seeded:c.seeded,vodo:c.vodo,logoSeed:c.logoSeed,nauc:c.nauc,upd:docs.cfg.upd,projekti:(c.ids||[]).map(id=>docs['p-'+id]?JSON.parse(docs['p-'+id].json):null).filter(Boolean)});S=n;for(const k in docs)lastW[k]=docs[k].json;try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}render()}catch(e){}}
+ if(docs.cfg&&(docs.cfg.upd||0)>(S.upd||0)){try{const c=JSON.parse(docs.cfg.json);const n=fixState({firma:c.firma,cjenik:c.cjenik,proc:c.proc,seeded:c.seeded,vodo:c.vodo,cjVer:c.cjVer,logoSeed:c.logoSeed,nauc:c.nauc,upd:docs.cfg.upd,projekti:(c.ids||[]).map(id=>docs['p-'+id]?JSON.parse(docs['p-'+id].json):null).filter(Boolean)});S=n;for(const k in docs)lastW[k]=docs[k].json;try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}render()}catch(e){}}
  else{for(const k in docs)lastW[k]=docs[k].json;cloudPush()}}
 if(window.claude&&typeof claude.use==='function'){
  claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
@@ -719,13 +724,60 @@ const tokz=s=>[...new Set(NRM(s).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(
 function impMatch(desc,jm,CT){const ds=new Set(tokz(desc).slice(0,6)),j=JMN(jm);let best=null,bs=0;
  for(const c of CT){if(c.jm!==j||!c.t.length)continue;let w=0,n=0;for(const t of c.t)if(ds.has(t)){w+=CT.idf[t];n++}const sc=w+w/c.W*.5;if((n>=2||w>=1&&c.t.length<=2)&&w>=.75&&sc>bs){bs=sc;best=c.x}}
  return best}
-const naucKey=(d,jm)=>tokz(d).slice(0,10).join(' ')+'|'+JMN(jm);
-function naucFind(d,jm){const N=S.nauc||{},k=naucKey(d,jm);if(N[k])return N[k];const [t,j]=k.split('|'),A=new Set(t.split(' ').filter(Boolean));if(A.size<3)return null;let best=null,bs=.75;for(const kk in N){const [t2,j2]=kk.split('|');if(j2!==j)continue;const B=t2.split(' ').filter(Boolean);let n=0;B.forEach(x=>{if(A.has(x))n++});const jac=n/(A.size+B.length-n);if(jac>=bs){bs=jac;best=N[kk]}}return best}
+/* ---------- sinonimi i pravila za prepoznavanje stavki ---------- */
+const SYN=[
+[/\barmiran\w*[ -]?betonsk\w*|\barmiran\w* beton\w*|\ba\.?\s?b\.?(?=\s|$|[,.;:)])/g,' ab '],[/\bbetonir\w*|\bbeton\w*/g,' beton '],
+[/\bblok[ -]?opek\w*|\bopek\w*|\bporotherm\w*|\bcigl\w*|\bblok\w*/g,' blok '],[/\bzbukan\w*|\bzbuk\w*/g,' zbuka '],[/\bglet\w*|\bizravnavanj\w* zidov\w*/g,' glet '],
+[/\bbojan\w*|\blicen\w*|\bbojom\b|\bboj[aeiu]\b|\bdisperz\w*/g,' boja '],[/\bgips[ -]?karton\w*|\bgk\b|\brigips\w*/g,' gk '],[/\bkeramick\w*|\bkeramik\w*|\bplocic\w*/g,' keramika '],
+[/\bestrih\w*|\bcementn\w* glazur\w*/g,' estrih '],[/\btoplinsk\w* izolac\w*|\btermoizol\w*|\bterm\w* izolac\w*|\bstiropor\w*|\beps\b|\bmineraln\w* vun\w*|\bkamen\w* vun\w*|\bstaklen\w* vun\w*|\bxps\b/g,' toplizo '],
+[/\bhidroizol\w*|\bbitumen\w*|\bpolimercement\w*|\bpolimerbitumen\w*/g,' hidroizo '],[/\boplat\w*/g,' oplata '],[/\barmatur\w*|\bmrez\w* q|\bb500\w*/g,' armatura '],
+[/\bmaterijal\w* iz iskopa/g,' zemlja '],[/\biskop\w*/g,' iskop '],[/\bnasip\w*|\bzatrpav\w*/g,' nasip '],[/\btampon\w*/g,' tampon '],[/\bodvoz\w*|\bodvez\w*/g,' odvoz '],[/\bskel\w*/g,' skela '],
+[/\bfasad\w*|\betics\b/g,' fasada '],[/\bolu[ck]\w*/g,' oluk '],[/\bvertikaln\w* (oluk|odvod|cijev)\w*|\bodvodn\w* cijev\w*|\bvertikal[ae]\b/g,' vertikala '],[/\bopsav\w*|\blimarij\w*/g,' opsav '],
+[/\bcrijep\w*|\bpokrov\w*/g,' crijep '],[/\brogov\w*|\bkrovist\w*|\bpodroznic\w*/g,' kroviste '],[/\bparket\w*|\blaminat\w*/g,' parket '],
+[/\bprozor\w*|\bbalkonsk\w* vrat\w*/g,' prozor '],[/\bsobn\w* vrat\w*|\bunutarnj\w* vrat\w*/g,' sobnavrata '],[/\bulazn\w* vrat\w*/g,' ulaznavrata '],[/\bgarazn\w* vrat\w*|\bsekcijsk\w*/g,' garaznavrata '],
+[/\bklupic\w*|\bklupcic\w*/g,' klupcica '],[/\bspalet\w*|\bspal[ae]\b/g,' spaleta '],[/\bserklaz\w*|\bnadvoj\w*|\bgred\w*/g,' serklaz '],[/\bploc\w* na tlu|\bpodn\w* ploc\w* na tlu|\btemeljn\w* ploc\w*/g,' plocatlo '],[/\btemelj\w*/g,' temelj '],
+[/\bstropn\w* ploc\w*|\bmedjukatn\w*|\bmedukatn\w*|\bploc\w* (prizemlj|kat|kata|stropa)\w*/g,' stropnaploca '],
+[/\bpodlozn\w*|\bmrsav\w*/g,' podlozni '],[/\bstubist\w*|\bstepenis\w*|\bstub\w* krak\w*/g,' stubiste '],[/\bdimnjak\w*/g,' dimnjak '],[/\bsokl\w*/g,' sokl '],
+[/\brusenj\w*|\bdemontaz\w*|\bskidanj\w*|\buklanjanj\w*|\bstemanj\w*/g,' rusenje '],[/\bciscenj\w*/g,' ciscenje '],[/\bspusten\w* strop\w*/g,' spustenistrop '],
+[/\biskolc\w*/g,' iskolcenje '],[/\bhumus\w*/g,' humus '],[/\bsut\w*|\botpad\w*/g,' sut '],[/\bzemlj\w*|\bmaterijal\w* iz iskopa/g,' zemlja '],[/\bpregradn\w*/g,' pregradni '],[/\brolet\w*/g,' roleta '],[/\belektro\w*|\belektricn\w* instal\w*/g,' elektro ']];
+function canon(s){let t=' '+NRM(s).replace(/[„“"”]/g,' ')+' ';const p={};
+ const dm=t.match(/(?:\bd\s*=\s*|\bdeblj\w*\s*(?:od\s*)?|\bdebljine\s*)(\d+(?:[.,]\d+)?)\s*(cm|mm)\b/);if(dm){let v=num(dm[1]);if(dm[2]==='mm')v/=10;p.d=r2(v)}
+ const cm=t.match(/\bc\s?(\d{2})\s?\/\s?(\d{2})/);if(cm)p.c=cm[1]+'/'+cm[2];
+ for(const [re,rp] of SYN)t=t.replace(re,rp);return{t:t.replace(/\s+/g,' '),p}}
+const has=(t,w)=>t.includes(' '+w+' ');
+const RULES=[
+['iskol',['iskolcenje']],['humus',['humus']],
+['tampon',['tampon'],[],'m²'],['tampon_m3',['tampon'],[],'m³'],['odvoz',['odvoz','sut'],[],'m³'],['zatrp',['nasip'],[],'m³'],['odvoz_z',['odvoz','zemlja'],['iskop'],'m³'],['iskop',['iskop'],[],'m³'],['podl',['podlozni'],[],'m²'],['podl_m3',['podlozni'],[],'m³'],
+['oplata',['oplata'],[],'m²'],['armatura',['armatura'],[],'kg'],
+['ploca_tlo',['plocatlo'],['oplata','armatura','hidroizo','toplizo'],'m²'],['ploca',['stropnaploca'],['oplata','armatura','hidroizo','toplizo','estrih','keramika'],'m²'],
+['temelj',['temelj','beton'],['podlozni','oplata','armatura','iskop','hidroizo','tampon'],'m³'],['stube',['stubiste','beton'],['oplata','armatura'],'kom'],
+['serklaz',['serklaz'],['oplata','armatura'],'m'],['ab_m3',['beton'],['podlozni','oplata','armatura','temelj','tampon'],'m³'],
+['rus_plo',['rusenje','keramika']],['rus_krov',['rusenje','crijep']],['rus_pod',['rusenje','parket']],['rus_zid',['rusenje','blok']],
+['zid',['blok'],['rusenje','zbuka','fasada'],'m²'],['zbuka',['zbuka'],['fasada','rusenje','silikat','vanjsk','zavrsn'],'m²'],['spalete',['spaleta'],['fasada'],'m'],['dimnjak',['dimnjak']],
+['hi_kup',['hidroizo','keramika']],['hi_temelj',['hidroizo'],['krov','terasa'],'m²'],
+['estrih',['estrih'],[],'m²'],['etics',['fasada','toplizo'],['bez'],'m²'],['sokl',['sokl'],[],'m²'],['ti_strop',['toplizo','strop'],['fasada'],'m²'],['ti_pod',['toplizo'],['fasada','krov','estrih'],'m²'],
+['kroviste',['kroviste'],[],'m²'],['crijep',['crijep'],['rusenje'],'m²'],['oluk',['oluk'],[],'m'],['vert',['vertikala'],[],'m'],['opsav',['opsav'],[],'m'],
+['ulazna',['ulaznavrata'],[],'kom'],['garaza',['garaznavrata'],[],'kom'],['unut_v',['sobnavrata'],[],'kom'],['prozor',['prozor'],['klupcica','spaleta','roleta'],'m²'],['klupcica',['klupcica'],['kamen'],'m'],['rolete',['roleta'],[],'m²'],
+['struja',['elektro'],[],'m²'],['gk_strop',['spustenistrop']],['gk_kosi',['gk','kos']],['gk_zid',['gk'],[],'m²'],
+['laminat',['parket'],['rusenje'],'m²'],['ker_zid',['keramika','zid'],['rusenje','hidroizo'],'m²'],['ker_pod',['keramika'],['rusenje','hidroizo'],'m²'],
+['glet',['glet'],[],'m²'],['boja',['boja'],['fasada','epox','epoks'],'m²'],['skela',['skela'],[],'m²'],['ciscenje',['ciscenje','zavrsn'],['teren'],'m²']];
+function ruleMatch(desc,jm){const {t,p}=canon(String(desc).slice(0,220)),j=JMN(jm),cm=cjMap();
+ const dim=String(desc).match(/(\d{2,3})\s*[x×\/]\s*(\d{2,3})\s*(?:cm)?/i),area=dim&&+dim[1]>=40&&+dim[2]>=40?(+dim[1])*(+dim[2])/1e4:0;
+ if(j==='kom'&&area&&has(t,'prozor')){const x=cm.prozor||CJD.prozor;if(x)return{...x,m:r2(num(x.m)*area),r:r2(num(x.r)*area),jm:'kom'}}
+ for(const [code,all,none,rj] of RULES){if(rj&&rj!==j)continue;if(!all.every(w=>has(t,w)||(w==='strop'||w==='kos'||w==='zid'||w==='krov'||w==='terasa'||w==='teren')&&t.includes(w)))continue;if((none||[]).some(w=>has(t,w)||t.includes(' '+w)))continue;
+  let c=code;if(code==='zid'){const d=p.d||0;c=has(t,'pregradni')||d&&d<=15?'zid_p':d&&d<=22?'zid_n':'zid_v'}
+  const x=cm[c]||CJD[c];if(x&&JMN(x.jm)===j){const dn=NRM(desc);
+   if(/investitor/.test(dn)&&/nabav|dobav|osigurav/.test(dn)||/-\s*ugradnja\s*$/.test(dn))return{...x,m:0};
+   if(/-\s*(plocice|keramika|pločice)\s*$/.test(dn))return{...x,r:0};return x}}return null}
+
+const naucKey=(d,jm)=>{const {t,p}=canon(String(d).slice(0,220));return [...new Set(t.split(' ').filter(w=>w.length>=3&&!STOPW.has(w.slice(0,5))).map(w=>w.slice(0,6)))].slice(0,10).join(' ')+'|'+JMN(jm)+'|'+(p.d||'')+'|'+(p.c||'')};
+function naucFind(d,jm){const N=S.nauc||{},k=naucKey(d,jm);if(N[k])return N[k];const [t,j,pd,pc]=k.split('|'),A=new Set(t.split(' ').filter(Boolean));if(A.size<2)return null;let best=null,bs=.7;
+ for(const kk in N){const [t2,j2,pd2,pc2]=kk.split('|');if(j2!==j)continue;if(pd&&pd2!==undefined&&pd2&&pd!==pd2)continue;if(pc&&pc2&&pc!==pc2)continue;const B=t2.split(' ').filter(Boolean);let n=0;B.forEach(x=>{if(A.has(x))n++});const jac=n/(A.size+B.length-n);if(jac>=bs){bs=jac;best=N[kk]}}return best}
 function impBook(sheets){const CT=S.cjenik.map(x=>({x,jm:JMN(x.jm),t:tokz(x.n)}));const df={};CT.forEach(c=>c.t.forEach(t=>df[t]=(df[t]||0)+1));CT.idf={};for(const t in df)CT.idf[t]=1/df[t];CT.forEach(c=>c.W=c.t.reduce((a,t)=>a+CT.idf[t],0)||1);const res={secs:[],items:[],sheets:[]};
  sheets.forEach((sh,si)=>{if(!sh||!sh.rows)return;const p=impSheet(sh.rows,sh.name);if(!p||!p.items.length)return;
   let f=res.secs.indexOf(p.sec);if(f<0){res.secs.push(p.sec);f=res.secs.length-1}
   const rows=p.items.map(x=>x.row+sh.r0+1);res.sheets.push({i:si,name:sh.name,col:xcol(p.h.jc+sh.c0),first:Math.min(...rows),last:Math.max(...rows),n:p.items.length});
-  p.items.forEach(x=>{const L=naucFind(x.d,x.jm),m=L?null:impMatch(x.d,x.jm,CT);res.items.push({id:uid(),c:m?m.c:null,f,n:x.d,jm:x.jm,q:r2(x.q),m:L?num(L.m):m?num(m.m):0,r:L?num(L.r):m?num(m.r):0,pz:m?!!m.pz:false,auto:false,ed:false,rb:x.rb,sug:L?'n':m?'c':null,src:{s:si,row:x.row+sh.r0+1}})})});
+  p.items.forEach(x=>{const L=naucFind(x.d,x.jm),m=L?null:ruleMatch(x.d,x.jm);res.items.push({id:uid(),c:m?m.c:null,f,n:x.d,jm:x.jm,q:r2(x.q),m:L?num(L.m):m?num(m.m):0,r:L?num(L.r):m?num(m.r):0,pz:m?!!m.pz:false,auto:false,ed:false,rb:x.rb,sug:L?'n':m?'c':null,src:{s:si,row:x.row+sh.r0+1}})})});
  return res}
 let XLSXP=null;
 function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);if(XLSXP)return XLSXP;XLSXP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>window.XLSX?res(window.XLSX):rej(new Error('x'));s.onerror=()=>{XLSXP=null;rej(new Error('net'))};document.head.appendChild(s)});return XLSXP}
