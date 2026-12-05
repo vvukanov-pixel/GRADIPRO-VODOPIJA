@@ -368,14 +368,14 @@ const defP=t=>Object.fromEntries(TPL[t].par.filter(x=>x.k).map(x=>[x.k,x.d]));
 /* ---------- stanje i spremanje ---------- */
 const LSK='gradipro_v1';
 const VODO={naziv:'VODOPIJA d.o.o.',adresa:'Put od Osojnika 14, 20236 Mokošica',tel:'Tel/fax: 020/452-240, Mob: 098/186 17 20'};
-const defState=()=>({v:1,upd:0,firma:{naziv:VODO.naziv,adresa:VODO.adresa,oib:VODO.oib||'',iban:'',tel:VODO.tel,email:'',web:'',logo:'',pdv:true,stopa:25,nap:'Ponuda vrijedi 30 dana od datuma izdavanja.\nPlaćanje po privremenim situacijama prema izvedenim radovima.\nCijene ne uključuju radove koji nisu navedeni u ponudi.',broj:1,izradio:''},cjenik:defCjenik(),proc:{roh:450,vroh:750,kljuc:1250},projekti:[],seeded:false,vodo:1});
+const defState=()=>({v:1,upd:0,firma:{naziv:VODO.naziv,adresa:VODO.adresa,oib:VODO.oib||'',iban:'',tel:VODO.tel,email:'',web:VODO.web||'',logo:VODO.logo||'',pdv:true,stopa:25,nap:'Ponuda vrijedi 30 dana od datuma izdavanja.\nPlaćanje po privremenim situacijama prema izvedenim radovima.\nCijene ne uključuju radove koji nisu navedeni u ponudi.',broj:1,izradio:''},cjenik:defCjenik(),proc:{roh:450,vroh:750,kljuc:1250},projekti:[],seeded:false,vodo:1});
 let S=defState();
-const fixState=o=>{const d=defState();o=o&&typeof o==='object'?o:{};o.firma=Object.assign(d.firma,o.firma||{});if(!Array.isArray(o.cjenik)||!o.cjenik.length)o.cjenik=d.cjenik;o.proc=Object.assign(d.proc,o.proc||{});if(!o.nauc||typeof o.nauc!=='object')o.nauc={};if(!Array.isArray(o.projekti))o.projekti=[];o.projekti.forEach(p=>{p.items=p.items||[];p.sit=p.sit||[];p.tro=p.tro||[];p.p=p.p||{}});o.upd=o.upd||0;o.v=1;if(!o.vodo){if(!String(o.firma.naziv||'').trim())Object.assign(o.firma,VODO);o.vodo=1}return o};
+const fixState=o=>{const d=defState();o=o&&typeof o==='object'?o:{};o.firma=Object.assign(d.firma,o.firma||{});if(!Array.isArray(o.cjenik)||!o.cjenik.length)o.cjenik=d.cjenik;o.proc=Object.assign(d.proc,o.proc||{});if(!o.nauc||typeof o.nauc!=='object')o.nauc={};if(!Array.isArray(o.projekti))o.projekti=[];o.projekti.forEach(p=>{p.items=p.items||[];p.sit=p.sit||[];p.tro=p.tro||[];p.p=p.p||{}});o.upd=o.upd||0;o.v=1;if(!o.vodo){if(!String(o.firma.naziv||'').trim())Object.assign(o.firma,VODO);o.vodo=1}if(!o.logoSeed){if(!o.firma.logo&&VODO.logo)o.firma.logo=VODO.logo;o.logoSeed=1}return o};
 try{const raw=localStorage.getItem(LSK);if(raw)S=fixState(JSON.parse(raw))}catch(e){}
 let svT=null,DB=null,UID=null,DL=null,lastW={},pushing=false,again=false;
 function save(){S.upd=Date.now();clearTimeout(svT);svT=setTimeout(persist,400)}
 function persist(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}cloudPush()}
-const cfgObj=()=>({firma:S.firma,cjenik:S.cjenik,proc:S.proc,seeded:S.seeded,vodo:S.vodo,nauc:S.nauc||{},ids:S.projekti.map(p=>p.id)});
+const cfgObj=()=>({firma:S.firma,cjenik:S.cjenik,proc:S.proc,seeded:S.seeded,vodo:S.vodo,logoSeed:S.logoSeed,nauc:S.nauc||{},ids:S.projekti.map(p=>p.id)});
 async function cloudPush(){if(!DB)return;if(pushing){again=true;return}pushing=true;
  try{const col=DB.collection('data/users/'+UID);const want={cfg:JSON.stringify(cfgObj())};S.projekti.forEach(p=>want['p-'+p.id]=JSON.stringify(p));
   for(const k in want){if(lastW[k]!==want[k]){await col.doc(k).set({json:want[k],upd:S.upd});lastW[k]=want[k]}}
@@ -385,7 +385,7 @@ async function cloudPush(){if(!DB)return;if(pushing){again=true;return}pushing=t
 async function cloudPull(){const col=DB.collection('data/users/'+UID);
  const snap=await Promise.race([col.get(),new Promise((_,rj)=>setTimeout(()=>rj('t'),10000))]);
  const docs={};snap.docs.forEach(d=>{const x=d.data();if(x&&typeof x.json==='string')docs[d.id]=x});
- if(docs.cfg&&(docs.cfg.upd||0)>(S.upd||0)){try{const c=JSON.parse(docs.cfg.json);const n=fixState({firma:c.firma,cjenik:c.cjenik,proc:c.proc,seeded:c.seeded,vodo:c.vodo,nauc:c.nauc,upd:docs.cfg.upd,projekti:(c.ids||[]).map(id=>docs['p-'+id]?JSON.parse(docs['p-'+id].json):null).filter(Boolean)});S=n;for(const k in docs)lastW[k]=docs[k].json;try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}render()}catch(e){}}
+ if(docs.cfg&&(docs.cfg.upd||0)>(S.upd||0)){try{const c=JSON.parse(docs.cfg.json);const n=fixState({firma:c.firma,cjenik:c.cjenik,proc:c.proc,seeded:c.seeded,vodo:c.vodo,logoSeed:c.logoSeed,nauc:c.nauc,upd:docs.cfg.upd,projekti:(c.ids||[]).map(id=>docs['p-'+id]?JSON.parse(docs['p-'+id].json):null).filter(Boolean)});S=n;for(const k in docs)lastW[k]=docs[k].json;try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}render()}catch(e){}}
  else{for(const k in docs)lastW[k]=docs[k].json;cloudPush()}}
 if(window.claude&&typeof claude.use==='function'){
  claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
@@ -614,7 +614,7 @@ const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(
 const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
 const XMIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
- for(const [name,str] of files){const nb=enc.encode(name),db=enc.encode(str),cr=crc32(db);
+ for(const [name,str] of files){const nb=enc.encode(name),db=str instanceof Uint8Array?str:enc.encode(str),cr=crc32(db);
   const l=new DataView(new ArrayBuffer(30));l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x0800,true);l.setUint16(12,0x21,true);l.setUint32(14,cr,true);l.setUint32(18,db.length,true);l.setUint32(22,db.length,true);l.setUint16(26,nb.length,true);
   parts.push(new Uint8Array(l.buffer),nb,db);
   const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,cr,true);c.setUint32(20,db.length,true);c.setUint32(24,db.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
@@ -628,25 +628,31 @@ const XSTYLES=XH+`<styleSheet xmlns="${XN}"><numFmts count="1"><numFmt numFmtId=
 const xcol=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
 const xesc=s=>String(s??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const xnum=n=>{n=Number(n);return isFinite(n)?String(Math.round(n*1e6)/1e6):'0'};
-function xlsxBlob(name,rows,cols,merges){
+function xlsxBlob(name,rows,cols,merges,img){
  const rx=rows.map((r,i)=>{const rn=i+1;if(!r)return `<row r="${rn}"/>`;return `<row r="${rn}"${r.h?` ht="${r.h}" customHeight="1"`:''}>${(r.c||[]).map((c,j)=>{if(c==null)return'';const ref=xcol(j)+rn,s=c.s?` s="${c.s}"`:'';
   if(c.f!=null)return `<c r="${ref}"${s}><f>${xesc(c.f)}</f><v>${xnum(c.v)}</v></c>`;
   if(typeof c.v==='number')return `<c r="${ref}"${s}><v>${xnum(c.v)}</v></c>`;
   if(c.v==null||c.v==='')return `<c r="${ref}"${s}/>`;
   return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xesc(c.v)}</t></is></c>`}).join('')}</row>`}).join('');
- const sheet=XH+`<worksheet xmlns="${XN}" xmlns:r="${XR}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="13.5"/><cols>${cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rx}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+ const sheet=XH+`<worksheet xmlns="${XN}" xmlns:r="${XR}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="13.5"/><cols>${cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rx}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>${img?'<drawing r:id="rId1"/>':''}</worksheet>`;
  const sn=xesc(String(name).replace(/[\[\]:*?\/\\]/g,'').slice(0,31)||'List1');
  return zipStore([
-  ['[Content_Types].xml',XH+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+  ['[Content_Types].xml',XH+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/>${img?'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':''}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
   ['_rels/.rels',XH+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${XR}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
   ['xl/workbook.xml',XH+`<workbook xmlns="${XN}" xmlns:r="${XR}"><sheets><sheet name="${sn}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
   ['xl/_rels/workbook.xml.rels',XH+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${XR}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${XR}/styles" Target="styles.xml"/></Relationships>`],
-  ['xl/worksheets/sheet1.xml',sheet],['xl/styles.xml',XSTYLES]])}
-function xlsHead(R,M,title,lines){const f=S.firma;const add=c=>{R.push({c});return R.length};
- const right=[title,...lines];const left=[f.naziv||'Naziv firme',f.adresa||'',[f.oib?'OIB: '+f.oib:'',f.iban?'IBAN: '+f.iban:''].filter(Boolean).join('   '),[f.tel,f.email,f.web].filter(Boolean).join('   ')];
+  ['xl/worksheets/sheet1.xml',sheet],['xl/styles.xml',XSTYLES],...(img?[
+  ['xl/worksheets/_rels/sheet1.xml.rels',XH+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${XR}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`],
+  ['xl/drawings/drawing1.xml',XH+`<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>38100</xdr:rowOff></xdr:from><xdr:ext cx="${Math.round(img.w*9525)}" cy="${Math.round(img.h*9525)}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Logo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:r="${XR}" r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${Math.round(img.w*9525)}" cy="${Math.round(img.h*9525)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`],
+  ['xl/drawings/_rels/drawing1.xml.rels',XH+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${XR}/image" Target="../media/image1.${img.ext}"/></Relationships>`],
+  ['xl/media/image1.'+img.ext,img.data]]:[])])}
+async function logoImg(){const L=S.firma.logo;if(!L||!/^data:image\/(png|jpe?g);base64,/.test(L))return null;try{const ext=/^data:image\/png/.test(L)?'png':'jpeg';const bin=atob(L.split(',')[1]);const data=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)data[i]=bin.charCodeAt(i);
+ const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=L});const H=64,sc=Math.min(H/im.naturalHeight,260/im.naturalWidth);return{data,ext,w:Math.round(im.naturalWidth*sc),h:Math.round(im.naturalHeight*sc)}}catch(e){return null}}
+function xlsHead(R,M,title,lines,img){const f=S.firma;const add=c=>{R.push({c});return R.length};if(img){R.push({c:[],h:Math.round(img.h*.75)+8})}
+ const right=[title,...lines];const left=[f.naziv||'Naziv firme',...[f.adresa||'',[f.oib?'OIB: '+f.oib:'',f.iban?'IBAN: '+f.iban:''].filter(Boolean).join('   '),f.tel||'',[f.email,f.web].filter(Boolean).join('   ')].filter(Boolean)];
  for(let k=0;k<Math.max(left.length,right.length);k++){const r=add([{v:left[k]||'',s:k?0:1},null,null,null,{v:right[k]||'',s:k?12:11},null]);M.push(`A${r}:C${r}`,`E${r}:F${r}`)}}
-function xlsPonuda(pr){const f=S.firma,t=tot(pr),gs=groups(pr),R=[],M=[];const add=(c,h)=>{R.push({c,h});return R.length},blank=()=>{R.push(null);return R.length};
- xlsHead(R,M,'PONUDA',['br. '+pr.broj,'Datum: '+dHR(pr.datum),'Vrijedi do: '+dHR(addDays(pr.datum||today(),30))]);blank();
+function xlsPonuda(pr,img){const f=S.firma,t=tot(pr),gs=groups(pr),R=[],M=[];const add=(c,h)=>{R.push({c,h});return R.length},blank=()=>{R.push(null);return R.length};
+ xlsHead(R,M,'PONUDA',['br. '+pr.broj,'Datum: '+dHR(pr.datum),'Vrijedi do: '+dHR(addDays(pr.datum||today(),30))],img);blank();
  {const m=r=>M.push(`A${r}:F${r}`);m(add([{v:'Naručitelj: '+(pr.klijent||'—'),s:2}]));if(pr.adresa||pr.tel||pr.email)m(add([{v:[pr.adresa,pr.tel,pr.email].filter(Boolean).join(', ')}]));m(add([{v:'Objekt: '+(pr.objekt||'—'),s:2}]))}blank();
  add([{v:'R.br.',s:5},{v:'Opis',s:5},{v:'JM',s:5},{v:'Količina',s:5},{v:'Jed. cijena (€)',s:5},{v:'Iznos (€)',s:5}],28);
  const subs=[];
@@ -662,17 +668,17 @@ function xlsPonuda(pr){const f=S.firma,t=tot(pr),gs=groups(pr),R=[],M=[];const a
  else{add([{s:9},{v:'UKUPNO (€)',s:9},{s:9},{s:9},{s:9},{f:`F${rb}`,v:t.uk,s:10}],20);add([null,{v:'PDV nije obračunat temeljem čl. 90. st. 2. Zakona o PDV-u.',s:13}])}
  const nap=(pr.nap||f.nap||'').trim();if(nap){blank();add([{v:'Napomena',s:2}]);const ln=nap.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/100)),0);const r=add([{v:nap,s:13}],ln*12+4);M.push(`A${r}:F${r}`)}
  blank();blank();const r=add([null,{v:'Ponudu izradio'+(f.izradio?': '+f.izradio:'')+'   ____________________'},null,null,{v:'Ponudu prihvatio:   ____________'},null]);M.push(`E${r}:F${r}`);
- return xlsxBlob('Ponuda',R,[7,54,7,11,14,15],M)}
-function xlsMat(pr){const R=[],M=[],L=matList(pr);const add=(c,h)=>{R.push({c,h});return R.length};
- xlsHead(R,M,'MATERIJAL',['Specifikacija za nabavu','Datum: '+dHR(today())]);R.push(null);
+ return xlsxBlob('Ponuda',R,[7,54,7,11,14,15],M,img)}
+function xlsMat(pr,img){const R=[],M=[],L=matList(pr);const add=(c,h)=>{R.push({c,h});return R.length};
+ xlsHead(R,M,'MATERIJAL',['Specifikacija za nabavu','Datum: '+dHR(today())],img);R.push(null);
  {const m=r=>M.push(`A${r}:F${r}`);m(add([{v:'Naručitelj: '+(pr.klijent||'—'),s:2}]));m(add([{v:'Objekt: '+(pr.objekt||'—'),s:2}]))}R.push(null);
  add([{v:'R.br.',s:5},{v:'Materijal',s:5},{v:'JM',s:5},{v:'Količina',s:5}],22);
  L.forEach((x,i)=>add([{v:(i+1)+'.',s:15},{v:x.n,s:4},{v:x.jm,s:15},{v:x.q,s:3}]));
  R.push(null);const r=add([{v:'Količine su orijentacijske i uključuju dodatak za rez i gubitke. Za konkretan proizvod provjeriti tehnički list proizvođača.',s:13}],26);M.push(`A${r}:F${r}`);
- return xlsxBlob('Materijal',R,[7,54,8,12,14,15],M)}
-async function makeXls(kind){const pr=cur();if(!pr)return;try{
- if(kind==='mat')await deliver(xlsMat(pr),`Materijal-${safeName(pr.klijent)}.xlsx`,XMIME);
- else await deliver(xlsPonuda(pr),`Ponuda-${safeName(pr.broj)}-${safeName(pr.klijent)}.xlsx`,XMIME)}catch(e){toast('Excel se nije uspio izraditi')}}
+ return xlsxBlob('Materijal',R,[7,54,8,12,14,15],M,img)}
+async function makeXls(kind){const pr=cur();if(!pr)return;try{const img=await logoImg();
+ if(kind==='mat')await deliver(xlsMat(pr,img),`Materijal-${safeName(pr.klijent)}.xlsx`,XMIME);
+ else await deliver(xlsPonuda(pr,img),`Ponuda-${safeName(pr.broj)}-${safeName(pr.klijent)}.xlsx`,XMIME)}catch(e){toast('Excel se nije uspio izraditi')}}
 
 
 /* ---------- uvoz troškovnika investitora (Excel) ---------- */
