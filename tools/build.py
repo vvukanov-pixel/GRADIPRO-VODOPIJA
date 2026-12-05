@@ -25,7 +25,8 @@ for folder, c in FIRME.items():
     d = os.path.join(ROOT, folder); os.makedirs(d, exist_ok=True)
     open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(out)
     for f in ['sw.js', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'vercel.json']:
-        shutil.copy(os.path.join(ROOT, f), os.path.join(d, f))
+        own = os.path.join(ROOT, 'tools', 'icons', folder, f)
+        shutil.copy(own if os.path.exists(own) else os.path.join(ROOT, f), os.path.join(d, f))
     m = json.load(open(os.path.join(ROOT, 'manifest.webmanifest'), encoding='utf-8'))
     m['name'] = 'GradiPro - ' + c['ime']
     m['description'] = 'Ponude, troškovnici i kalkulatori za gradnju – ' + c['firma'].split("naziv:'")[1].split("'")[0]
