@@ -368,7 +368,7 @@ const defP=t=>Object.fromEntries(TPL[t].par.filter(x=>x.k).map(x=>[x.k,x.d]));
 /* ---------- stanje i spremanje ---------- */
 const LSK='gradipro_v1';
 const VODO={naziv:'VODOPIJA d.o.o.',adresa:'Put od Osojnika 14, 20236 Mokošica',tel:'Tel/fax: 020/452-240, Mob: 098/186 17 20'};
-const defState=()=>({v:1,upd:0,firma:{naziv:VODO.naziv,adresa:VODO.adresa,oib:'',iban:'',tel:VODO.tel,email:'',web:'',logo:'',pdv:true,stopa:25,nap:'Ponuda vrijedi 30 dana od datuma izdavanja.\nPlaćanje po privremenim situacijama prema izvedenim radovima.\nCijene ne uključuju radove koji nisu navedeni u ponudi.',broj:1,izradio:''},cjenik:defCjenik(),proc:{roh:450,vroh:750,kljuc:1250},projekti:[],seeded:false,vodo:1});
+const defState=()=>({v:1,upd:0,firma:{naziv:VODO.naziv,adresa:VODO.adresa,oib:VODO.oib||'',iban:'',tel:VODO.tel,email:'',web:'',logo:'',pdv:true,stopa:25,nap:'Ponuda vrijedi 30 dana od datuma izdavanja.\nPlaćanje po privremenim situacijama prema izvedenim radovima.\nCijene ne uključuju radove koji nisu navedeni u ponudi.',broj:1,izradio:''},cjenik:defCjenik(),proc:{roh:450,vroh:750,kljuc:1250},projekti:[],seeded:false,vodo:1});
 let S=defState();
 const fixState=o=>{const d=defState();o=o&&typeof o==='object'?o:{};o.firma=Object.assign(d.firma,o.firma||{});if(!Array.isArray(o.cjenik)||!o.cjenik.length)o.cjenik=d.cjenik;o.proc=Object.assign(d.proc,o.proc||{});if(!o.nauc||typeof o.nauc!=='object')o.nauc={};if(!Array.isArray(o.projekti))o.projekti=[];o.projekti.forEach(p=>{p.items=p.items||[];p.sit=p.sit||[];p.tro=p.tro||[];p.p=p.p||{}});o.upd=o.upd||0;o.v=1;if(!o.vodo){if(!String(o.firma.naziv||'').trim())Object.assign(o.firma,VODO);o.vodo=1}return o};
 try{const raw=localStorage.getItem(LSK);if(raw)S=fixState(JSON.parse(raw))}catch(e){}
