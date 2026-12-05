@@ -758,10 +758,11 @@ function mItem(pr,i){const isNew=!i;i=i||{id:uid(),c:null,f:0,n:'',jm:'m²',q:1,
  <label class="fld"><span>Opis</span><textarea id="eN" style="min-height:70px">${esc(i.n)}</textarea></label>
  <div class="g2"><label class="fld"><span>Faza</span><select id="eF">${secs(pr).map((f,k)=>`<option value="${k}" ${+i.f===k?'selected':''}>${esc(f)}</option>`).join('')}</select></label><label class="fld"><span>Jedinica mjere</span><input id="eJ" value="${esc(i.jm)}"></label>
  <label class="fld"><span>Količina</span><input id="eQ" inputmode="decimal" value="${esc(iv(i.q))}" data-ie></label><label class="fld"><span>Materijal (€ / jm)</span><input id="eM" inputmode="decimal" value="${esc(iv(i.m))}" data-ie></label><label class="fld"><span>Rad (€ / jm)</span><input id="eR" inputmode="decimal" value="${esc(iv(i.r))}" data-ie></label></div>
- <label class="chk"><input type="checkbox" id="eP" ${i.pz?'checked':''}><span>Radi podizvođač</span></label>
+ <label class="chk"><input type="checkbox" id="eP" ${i.pz?'checked':''}><span>Radi podizvođač</span></label><label class="chk"><input type="checkbox" id="eS" checked><span>Zapamti ovu cijenu za sljedeće ponude</span></label>
  <div class="sumr big" id="eT"></div>
  <div class="row end" style="margin-top:14px">${isNew?'':'<button class="btn danger" data-act="del-it">Obriši</button>'}<button class="btn pri" data-act="save-it">Spremi</button></div>`);
  UI.eIt={pr:pr.id,it:i,isNew};eTot()}
+function eSug(){const E=UI.eIt;if(!E||!E.isNew)return;if(num($('#eM').value)+num($('#eR').value)>0)return;const L=naucFind($('#eN').value,$('#eJ').value);if(L){$('#eM').value=iv(L.m);$('#eR').value=iv(L.r);eTot();toast('Upisana tvoja ranija cijena za ovu stavku')}}
 function eTot(){const e=$('#eT');if(!e)return;const pr=cur();const k=1+num(pr&&pr.kor)/100;const v=num($('#eQ').value)*(num($('#eM').value)+num($('#eR').value))*k;e.innerHTML=`<span>Iznos</span><span>${eur(v)}</span>`}
 function mPick(){const cm=S.cjenik;modal(`<div class="sheet-h"><h3>Dodaj stavku</h3><button class="x" data-act="mclose" aria-label="Zatvori">×</button></div><input class="search" type="search" placeholder="Traži u cjeniku" data-q="pick" autofocus aria-label="Traži u cjeniku"><button class="btn wide" data-act="blank-it" style="margin-bottom:8px">+ Prazna stavka (upiši sam)</button><div id="pickl">${pickL('')}</div>`)}
 function pickL(q){q=q.toLowerCase();let lf=-1;return S.cjenik.filter(x=>!q||x.n.toLowerCase().includes(q)).sort((a,b)=>a.f-b.f).map(x=>{const h=x.f!==lf?`<div class="pick-f">${esc(FZ[x.f]||'Ostalo')}</div>`:'';lf=x.f;return h+`<button class="pick" data-act="pick-it" data-c="${esc(x.c)}">${esc(x.n)}<small>${eur(num(x.m)+num(x.r))} / ${esc(x.jm)}</small></button>`}).join('')||'<p class="mut">Nema rezultata.</p>'}
@@ -802,7 +803,8 @@ const A={
  'blank-it':()=>mItem(cur(),null),
  'pick-it':el=>{const pr=cur(),cj=S.cjenik.find(x=>x.c===el.dataset.c);if(!cj)return;mItem(pr,{id:uid(),c:cj.c,f:pr.secs?pr.secs.length-1:cj.f,n:cj.n,jm:cj.jm,q:1,m:cj.m,r:cj.r,pz:cj.pz,auto:false,ed:false});UI.eIt.isNew=true;const d=$('[data-act="del-it"]');if(d)d.remove()},
  'save-it':()=>{const pr=cur(),E=UI.eIt;if(!pr||!E)return;const i=E.it;const n=$('#eN').value.trim();if(!n){toast('Upiši opis stavke');return}
-  Object.assign(i,{n,f:+$('#eF').value,jm:$('#eJ').value.trim()||'kom',q:num($('#eQ').value),m:num($('#eM').value),r:num($('#eR').value),pz:$('#eP').checked});if(i.auto)i.ed=true;if(pr.imp){i.sug=null;if(num(i.m)+num(i.r)>0){S.nauc=S.nauc||{};S.nauc[naucKey(i.n,i.jm)]={m:num(i.m),r:num(i.r)}}}
+  Object.assign(i,{n,f:+$('#eF').value,jm:$('#eJ').value.trim()||'kom',q:num($('#eQ').value),m:num($('#eM').value),r:num($('#eR').value),pz:$('#eP').checked});if(i.auto)i.ed=true;if(pr.imp)i.sug=null;
+  if($('#eS')&&$('#eS').checked&&num(i.m)+num(i.r)>0){S.nauc=S.nauc||{};S.nauc[naucKey(i.n,i.jm)]={m:num(i.m),r:num(i.r)};const cj=!pr.imp&&i.c?S.cjenik.find(x=>x.c===i.c):null;if(cj&&(num(cj.m)!==num(i.m)||num(cj.r)!==num(i.r))){cj.m=num(i.m);cj.r=num(i.r);setTimeout(()=>toast('Nova cijena spremljena u cjenik – vrijedi za sljedeće ponude'),50)}}
   if(E.isNew){pr.items.push(i);pr.items=pr.items.map((x,k)=>[x,k]).sort((a,b)=>a[0].f-b[0].f||a[1]-b[1]).map(x=>x[0])}else{const k=pr.items.findIndex(x=>x.id===i.id);if(k>=0)pr.items[k]=i}
   touch(pr);closeModal();reTab()},
  'del-it':async()=>{const pr=cur(),E=UI.eIt;if(!await ask('Obrisati ovu stavku?','Obriši',true))return;pr.items=pr.items.filter(x=>x.id!==E.it.id);touch(pr);closeModal();reTab()},
@@ -863,7 +865,7 @@ function onField(e){const t=e.target,d=t.dataset;
  else if('ie' in d){eTot()}
  else if('mi' in d){UI.eCj.mats[+d.mi][+d.mk]=t.value}}
 document.addEventListener('input',onField);
-document.addEventListener('change',e=>{const d=e.target.dataset;if(e.target.type==='checkbox'||e.target.tagName==='SELECT'||'pf' in d)onField(e)});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(e.target.id==='eN'||e.target.id==='eJ')eSug();if(e.target.type==='checkbox'||e.target.tagName==='SELECT'||'pf' in d)onField(e)});
 
 route();
 if(!IN_ART&&'serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
