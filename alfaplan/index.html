@@ -470,7 +470,7 @@ function sumCard(pr,t){const fzs=Object.entries(t.fz).sort((a,b)=>b[1]-a[1]);con
  <div class="stack-btns"><button class="btn pri" data-act="doc" data-k="ponuda">Ponuda u PDF-u</button><button class="btn" data-act="xls" data-k="ponuda">Ponuda u Excelu</button><button class="btn" data-act="copytxt">Kopiraj ponudu kao tekst</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(txtPonuda(pr).slice(0,1800))}" target="_blank" rel="noopener">Pošalji na WhatsApp</a></div>
  ${fzs.length?`<div class="sep"></div><p class="mut" style="font-weight:600">Udio po fazama</p><div class="bars">${fzs.map(([f,v])=>`<div class="bar"><div><span>${esc(fzN(pr,f))}</span><span>${Math.round(v/(t.osn||1)*100)} %</span></div><i><b style="width:${(v/mx*100).toFixed(1)}%"></b></i></div>`).join('')}</div>`:''}</div>`}
 function tTros(pr,t){const gs=groups(pr);
- const body=gs.length?gs.map(g=>`<div class="fz"><div class="fz-h"><span>${esc(fzN(pr,g.f))}</span><span>${eur(g.items.reduce((s,i)=>s+i.q*up(i,pr),0))}</span></div>${g.items.map(i=>`<button class="it" data-act="edit-it" data-id="${i.id}"><span class="it-n">${i.rb?`<b>${esc(i.rb)}</b> `:''}${esc(i.n)}${i.pz?'<i class="tag">podizvođač</i>':''}${i.ed?'<i class="tag">ručno</i>':''}${up(i,pr)?(i.sug==='c'?'<i class="tag warn">prijedlog – provjeri</i>':i.sug==='n'?'<i class="tag">tvoja ranija cijena</i>':''):'<i class="tag warn">bez cijene</i>'}</span><span class="it-q">${fq(i.q)} ${esc(i.jm)} × ${fmt(up(i,pr))} €</span><b class="it-s">${eur(i.q*up(i,pr))}</b></button>`).join('')}</div>`).join(''):`<div class="card empty">${HOUSE}<p class="mut" style="margin-bottom:14px">Troškovnik je prazan.</p>${TPL[pr.tpl]?.par.length?'<button class="btn pri" data-act="tab" data-t="mjere">Upiši mjere</button>':''}</div>`;
+ const body=gs.length?gs.map(g=>`<div class="fz"><div class="fz-h"><span>${esc(fzN(pr,g.f))}</span><span>${eur(g.items.reduce((s,i)=>s+i.q*up(i,pr),0))}</span></div>${g.items.map(i=>`<button class="it" data-act="edit-it" data-id="${i.id}"><span class="it-n">${i.rb?`<b>${esc(i.rb)}</b> `:''}${esc(i.n)}${i.pz?'<i class="tag">podizvođač</i>':''}${i.ed?'<i class="tag">ručno</i>':''}${up(i,pr)?(i.sug==='c'?'<i class="tag warn">prijedlog – provjeri</i>':i.sug==='n'?'<i class="tag">tvoja ranija cijena</i>':i.sug==='p'?'<i class="tag">cijena iz troškovnika</i>':''):'<i class="tag warn">bez cijene</i>'}</span><span class="it-q">${fq(i.q)} ${esc(i.jm)} × ${fmt(up(i,pr))} €</span><b class="it-s">${eur(i.q*up(i,pr))}</b></button>`).join('')}</div>`).join(''):`<div class="card empty">${HOUSE}<p class="mut" style="margin-bottom:14px">Troškovnik je prazan.</p>${TPL[pr.tpl]?.par.length?'<button class="btn pri" data-act="tab" data-t="mjere">Upiši mjere</button>':''}</div>`;
  return `<div class="cols"><div>${body}<button class="btn wide" data-act="add-it" style="margin-top:4px">+ Dodaj stavku</button><div class="sbar"><button class="btn pri" data-act="doc" data-k="ponuda">Ponuda u PDF-u · ${eur(t.uk)}</button></div></div><aside class="side">${pr.imp?impCard(pr):''}${sumCard(pr,t)}</aside></div>`}
 function impCard(pr){const miss=pr.items.filter(i=>!up(i,pr)).length;const sh=(pr.imp.sheets||[]).filter(x=>x.n);
  return `<div class="card" style="margin-bottom:12px"><h3>Troškovnik investitora</h3><p class="mut" style="margin-bottom:8px">Učitano iz: ${esc(pr.imp.file||'')}</p>${miss?`<p style="color:var(--bad);font-weight:600;margin-bottom:8px">${miss} ${plural(miss,'stavka','stavke','stavki')} bez cijene</p>`:'<p class="pos" style="font-weight:600;margin-bottom:8px">Sve stavke imaju cijenu</p>'}
@@ -702,19 +702,29 @@ function impHeader(rows){for(let i=0;i<Math.min(rows.length,500);i++){const r=ro
  return n>=2?{i:-1,rb:0,opis:1,jm:2,kol:3,jc:4,uk:5}:null}
 const impIsRb=v=>v!=null&&v!==''&&(typeof v==='number'||/^\s*[A-Z]{0,4}[.\-]?\s*\d+([.\-]\d+)*\.?\s*$/i.test(String(v))||/^\s*[a-z]\s*[.)]\s*$/i.test(String(v)));
 function impSheet(rows,name){const h=impHeader(rows);if(!h)return null;
- let sec='';for(let i=0;i<Math.max(h.i,15)&&i<rows.length;i++){const r=rows[i]||[];for(let j=0;j<r.length-1;j++){const a=r[j],b=r[j+1];if(typeof a==='string'&&/^\s*[A-Z]{1,2}\.?\s?[IVXLC]+\.?(-\S+)?\s*$/.test(a)&&typeof b==='string'&&b.trim()){sec=a.trim()+' '+b.trim();break}}if(sec)break}
- if(!sec)sec=/^(sheet|list|tablica)\s*\d*$/i.test(name)?'Troškovnik':name;
- const out=[];let cur=null;const flush=()=>{if(cur&&cur.jm&&cur.d)out.push(cur);cur=null};
- for(let k=h.i+1;k<rows.length;k++){const r=rows[k]||[],g=j=>j>=0?r[j]:null;const d=g(h.opis),jm=g(h.jm),q=g(h.kol),rb=g(h.rb);
+ const UP=x=>{const l=x.replace(/[^A-Za-zČĆŽŠĐčćžšđ]/g,'');return l.length>=4&&l===l.toUpperCase()};
+ const isCode=v=>typeof v==='string'&&/^\s*([A-Z]{1,2}\.)?[IVXLC]+\.?(-\S+)?\s*$/.test(v)||typeof v==='string'&&/^\s*[A-Z]\.?\s*$/.test(v);
+ let sec='';const lim=h.i>=0?h.i:Math.min(15,rows.length);
+ for(let i=0;i<lim;i++){const r=rows[i]||[];for(let j=0;j<r.length;j++){const a=r[j],b=r[j+1];
+  if(isCode(a)&&typeof b==='string'&&b.trim()&&UP(b)){sec=a.trim()+' '+b.trim();break}
+  if(typeof a==='string'&&/^\s*\d{1,2}\.?\s*\S/.test(a)&&UP(a)&&!/troskovnik|troškovnik|rekapitul/i.test(a)){sec=a.trim();break}}}
+ if(!sec)sec=/^(sheet|list|tablica|troskovnik|troškovnik)\s*\d*$/i.test(name.trim())?'Troškovnik':name.trim();
+ const out=[];let cur=null,par=null,curSec=sec;
+ const flush=()=>{if(cur&&cur.jm&&cur.d&&cur.q!==0)out.push(cur);cur=null};
+ const head=d=>{const x=String(d).split(/\n/)[0].replace(/\s+/g,' ').trim();if(x.length<=70)return x;const c=x.slice(0,70);return c.slice(0,c.lastIndexOf(' ')>30?c.lastIndexOf(' '):70)+'…'};
+ for(let k=h.i+1;k<rows.length;k++){const r=rows[k]||[],g=j=>j>=0?r[j]:null;const d=g(h.opis),jm=g(h.jm),q=g(h.kol),rb=g(h.rb),pc=g(h.jc);
   const ds=d==null?'':String(d).replace(/\s+/g,' ').trim(),jms=jm==null?'':String(jm).trim();
-  const qn=typeof q==='number'?q:(q!=null&&String(q).trim()!==''&&isFinite(num(q))&&/\d/.test(String(q))?num(q):null);
-  if(ds&&/^(ukupno|sveukupno|rekapitul|pdv|prijenos|svega)/.test(NRM(ds).replace(/\s+/g,''))){flush();continue}
-  const hasRb=h.rb>=0&&h.rb!==h.opis&&impIsRb(rb);
+  const qn=typeof q==='number'?q:(q!=null&&String(q).trim()!==''&&/\d/.test(String(q))&&isFinite(num(q))?num(q):null);
+  const pn=typeof pc==='number'?pc:(pc!=null&&/^\s*[\d.,]+\s*$/.test(String(pc))?num(pc):0);
+  if(ds&&/^(ukupno|sveukupno|rekapitul|pdv|prijenos|svega)/.test(NRM(ds).replace(/\s+/g,''))||ds&&/ukupno\s*:?\s*$/i.test(ds)){flush();par=null;continue}
+  if(h.rb>=0&&isCode(rb)&&ds&&!jms&&UP(ds)){flush();par=null;curSec=String(rb).trim()+' '+ds;continue}
+  if(!rb&&ds&&!jms&&qn==null&&UP(ds)&&/^\d{1,2}\.?\s/.test(ds)){flush();par=null;curSec=ds;continue}
+  const hasRb=h.rb>=0&&h.rb!==h.opis&&impIsRb(rb)&&!isCode(rb);
   if(!ds&&!jms){if(cur&&cur.jm)flush();continue}
-  if(hasRb&&ds){flush();cur={rb:String(typeof rb==='number'?rb+'.':rb).trim(),d:ds,jm:jms,q:jms?qn:null,row:k};continue}
-  if(cur&&!cur.jm){if(jms){cur.jm=jms;cur.q=qn;cur.row=k;if(ds)cur.d+=' '+ds}else if(ds)cur.d+=' '+ds;continue}
-  if(cur&&cur.jm&&ds&&!jms&&!hasRb&&ds!==ds.toUpperCase()){cur.d+=' '+ds;continue}
-  if(jms&&(ds||qn!=null)){flush();cur={rb:'',d:ds,jm:jms,q:qn,row:k};continue}
+  if(hasRb&&ds){flush();const rbs=String(typeof rb==='number'?rb+'.':rb).trim();par={rb:rbs,h:head(d)};cur={rb:rbs,d:ds,jm:jms,q:jms?qn:null,p:jms?pn:0,row:k,sec:curSec};continue}
+  if(cur&&!cur.jm){if(jms){const sub=ds.replace(/^[-–•]\s*/,'');if(sub&&par){cur.d=par.h+' – '+sub}cur.jm=jms;cur.q=qn;cur.p=pn;cur.row=k}else if(ds)cur.d+=' '+ds;continue}
+  if(cur&&cur.jm&&ds&&!jms&&!hasRb&&!UP(ds)){cur.d+=' '+ds;continue}
+  if(jms&&(ds||qn!=null)){flush();const sub=ds.replace(/^[-–•]\s*/,'');cur={rb:par?par.rb:'',d:par&&sub?par.h+' – '+sub:(ds||(par?par.h:'')),jm:jms,q:qn,p:pn,row:k,sec:curSec};continue}
  }
  flush();
  out.forEach(x=>{x.q=x.q==null?1:x.q});
@@ -726,7 +736,7 @@ function impMatch(desc,jm,CT){const ds=new Set(tokz(desc).slice(0,6)),j=JMN(jm);
  return best}
 /* ---------- sinonimi i pravila za prepoznavanje stavki ---------- */
 const SYN=[
-[/\barmiran\w*[ -]?betonsk\w*|\barmiran\w* beton\w*|\ba\.?\s?b\.?(?=\s|$|[,.;:)])/g,' ab '],[/\bbetonir\w*|\bbeton\w*/g,' beton '],
+[/\barmiran\w*[ -]?betonsk\w*|\barmiran\w* beton\w*|\ba\.?\s?b\.?(?=\s|$|[,.;:)])/g,' ab beton '],[/\bbetonir\w*|\bbeton\w*/g,' beton '],
 [/\bblok[ -]?opek\w*|\bopek\w*|\bporotherm\w*|\bcigl\w*|\bblok\w*/g,' blok '],[/\bzbukan\w*|\bzbuk\w*/g,' zbuka '],[/\bglet\w*|\bizravnavanj\w* zidov\w*/g,' glet '],
 [/\bbojan\w*|\blicen\w*|\bbojom\b|\bboj[aeiu]\b|\bdisperz\w*/g,' boja '],[/\bgips[ -]?karton\w*|\bgk\b|\brigips\w*/g,' gk '],[/\bkeramick\w*|\bkeramik\w*|\bplocic\w*/g,' keramika '],
 [/\bestrih\w*|\bcementn\w* glazur\w*/g,' estrih '],[/\btoplinsk\w* izolac\w*|\btermoizol\w*|\bterm\w* izolac\w*|\bstiropor\w*|\beps\b|\bmineraln\w* vun\w*|\bkamen\w* vun\w*|\bstaklen\w* vun\w*|\bxps\b/g,' toplizo '],
@@ -747,24 +757,25 @@ function canon(s){let t=' '+NRM(s).replace(/[„“"”]/g,' ')+' ';const p={};
 const has=(t,w)=>t.includes(' '+w+' ');
 const RULES=[
 ['iskol',['iskolcenje']],['humus',['humus']],
-['tampon',['tampon'],[],'m²'],['tampon_m3',['tampon'],[],'m³'],['odvoz',['odvoz','sut'],[],'m³'],['zatrp',['nasip'],[],'m³'],['odvoz_z',['odvoz','zemlja'],['iskop'],'m³'],['iskop',['iskop'],[],'m³'],['podl',['podlozni'],[],'m²'],['podl_m3',['podlozni'],[],'m³'],
+['tampon',['tampon'],[],'m²'],['tampon_m3',['tampon'],[],'m³'],['podl',['podlozni'],[],'m²'],['podl_m3',['podlozni'],[],'m³'],['odvoz',['odvoz','sut'],[],'m³'],['odvoz_z',['odvoz'],[],'m³','start'],['zatrp',['nasip'],['beton'],'m³'],['odvoz_z',['odvoz','zemlja'],['iskop'],'m³'],['iskop',['iskop'],['beton','podlozni','tampon','nasip'],'m³'],
 ['oplata',['oplata'],[],'m²'],['armatura',['armatura'],[],'kg'],
 ['ploca_tlo',['plocatlo'],['oplata','armatura','hidroizo','toplizo'],'m²'],['ploca',['stropnaploca'],['oplata','armatura','hidroizo','toplizo','estrih','keramika'],'m²'],
 ['temelj',['temelj','beton'],['podlozni','oplata','armatura','iskop','hidroizo','tampon'],'m³'],['stube',['stubiste','beton'],['oplata','armatura'],'kom'],
 ['serklaz',['serklaz'],['oplata','armatura'],'m'],['ab_m3',['beton'],['podlozni','oplata','armatura','temelj','tampon'],'m³'],
-['rus_plo',['rusenje','keramika']],['rus_krov',['rusenje','crijep']],['rus_pod',['rusenje','parket']],['rus_zid',['rusenje','blok']],
+['ciscenje',['ciscenje'],['teren'],'m²','start'],['boja',['boja'],['fasada','epox','epoks','silikat','mikrocement'],'m²','start'],['hi_kup',['hidroizo','keramika'],[],'m²','start'],['hi_temelj',['hidroizo'],[],'m²','start'],['rus_plo',['rusenje','keramika']],['rus_krov',['rusenje','crijep']],['rus_pod',['rusenje','parket']],['rus_zid',['rusenje','blok']],
 ['zid',['blok'],['rusenje','zbuka','fasada'],'m²'],['zbuka',['zbuka'],['fasada','rusenje','silikat','vanjsk','zavrsn'],'m²'],['spalete',['spaleta'],['fasada'],'m'],['dimnjak',['dimnjak']],
 ['hi_kup',['hidroizo','keramika']],['hi_temelj',['hidroizo'],['krov','terasa'],'m²'],
 ['estrih',['estrih'],[],'m²'],['etics',['fasada','toplizo'],['bez'],'m²'],['sokl',['sokl'],[],'m²'],['ti_strop',['toplizo','strop'],['fasada'],'m²'],['ti_pod',['toplizo'],['fasada','krov','estrih'],'m²'],
 ['kroviste',['kroviste'],[],'m²'],['crijep',['crijep'],['rusenje'],'m²'],['oluk',['oluk'],[],'m'],['vert',['vertikala'],[],'m'],['opsav',['opsav'],[],'m'],
-['ulazna',['ulaznavrata'],[],'kom'],['garaza',['garaznavrata'],[],'kom'],['unut_v',['sobnavrata'],[],'kom'],['prozor',['prozor'],['klupcica','spaleta','roleta'],'m²'],['klupcica',['klupcica'],['kamen'],'m'],['rolete',['roleta'],[],'m²'],
-['struja',['elektro'],[],'m²'],['gk_strop',['spustenistrop']],['gk_kosi',['gk','kos']],['gk_zid',['gk'],[],'m²'],
-['laminat',['parket'],['rusenje'],'m²'],['ker_zid',['keramika','zid'],['rusenje','hidroizo'],'m²'],['ker_pod',['keramika'],['rusenje','hidroizo'],'m²'],
-['glet',['glet'],[],'m²'],['boja',['boja'],['fasada','epox','epoks'],'m²'],['skela',['skela'],[],'m²'],['ciscenje',['ciscenje','zavrsn'],['teren'],'m²']];
+['ulazna',['ulaznavrata'],[],'kom'],['garaza',['garaznavrata'],[],'kom'],['unut_v',['sobnavrata'],[],'kom'],['prozor',['prozor'],['klupcica','spaleta','roleta','ciscenje'],'m²'],['klupcica',['klupcica'],['kamen'],'m'],['rolete',['roleta'],[],'m²'],
+['struja',['elektro'],[],'m²'],['gk_strop',['spustenistrop'],['procelj','fasada']],['gk_kosi',['gk','kos']],['gk_zid',['gk'],[],'m²'],
+['laminat',['parket'],['rusenje'],'m²'],['ker_zid',['keramika','zid'],['rusenje','hidroizo','fasada'],'m²'],['ker_pod',['keramika'],['rusenje','hidroizo','fasada'],'m²'],
+['glet',['glet'],['mikrocement'],'m²'],['boja',['boja'],['fasada','epox','epoks','silikat','mikrocement'],'m²'],['skela',['skela'],[],'m²'],['ciscenje',['ciscenje','zavrsn'],['teren'],'m²']];
 function ruleMatch(desc,jm){const {t,p}=canon(String(desc).slice(0,220)),j=JMN(jm),cm=cjMap();
  const dim=String(desc).match(/(\d{2,3})\s*[x×\/]\s*(\d{2,3})\s*(?:cm)?/i),area=dim&&+dim[1]>=40&&+dim[2]>=40?(+dim[1])*(+dim[2])/1e4:0;
  if(j==='kom'&&area&&has(t,'prozor')){const x=cm.prozor||CJD.prozor;if(x)return{...x,m:r2(num(x.m)*area),r:r2(num(x.r)*area),jm:'kom'}}
- for(const [code,all,none,rj] of RULES){if(rj&&rj!==j)continue;if(!all.every(w=>has(t,w)||(w==='strop'||w==='kos'||w==='zid'||w==='krov'||w==='terasa'||w==='teren')&&t.includes(w)))continue;if((none||[]).some(w=>has(t,w)||t.includes(' '+w)))continue;
+ const first=t.trim().split(' ').slice(0,4);
+ for(const [code,all,none,rj,st] of RULES){if(rj&&rj!==j)continue;if(st==='start'&&!first.includes(all[0]))continue;if(!all.every(w=>has(t,w)||(w==='strop'||w==='kos'||w==='zid'||w==='krov'||w==='terasa'||w==='teren')&&t.includes(w)))continue;if((none||[]).some(w=>has(t,w)||t.includes(' '+w)))continue;
   let c=code;if(code==='zid'){const d=p.d||0;c=has(t,'pregradni')||d&&d<=15?'zid_p':d&&d<=22?'zid_n':'zid_v'}
   const x=cm[c]||CJD[c];if(x&&JMN(x.jm)===j){const dn=NRM(desc);
    if(/investitor/.test(dn)&&/nabav|dobav|osigurav/.test(dn)||/-\s*ugradnja\s*$/.test(dn))return{...x,m:0};
@@ -773,11 +784,12 @@ function ruleMatch(desc,jm){const {t,p}=canon(String(desc).slice(0,220)),j=JMN(j
 const naucKey=(d,jm)=>{const {t,p}=canon(String(d).slice(0,220));return [...new Set(t.split(' ').filter(w=>w.length>=3&&!STOPW.has(w.slice(0,5))).map(w=>w.slice(0,6)))].slice(0,10).join(' ')+'|'+JMN(jm)+'|'+(p.d||'')+'|'+(p.c||'')};
 function naucFind(d,jm){const N=S.nauc||{},k=naucKey(d,jm);if(N[k])return N[k];const [t,j,pd,pc]=k.split('|'),A=new Set(t.split(' ').filter(Boolean));if(A.size<2)return null;let best=null,bs=.7;
  for(const kk in N){const [t2,j2,pd2,pc2]=kk.split('|');if(j2!==j)continue;if(pd&&pd2!==undefined&&pd2&&pd!==pd2)continue;if(pc&&pc2&&pc!==pc2)continue;const B=t2.split(' ').filter(Boolean);let n=0;B.forEach(x=>{if(A.has(x))n++});const jac=n/(A.size+B.length-n);if(jac>=bs){bs=jac;best=N[kk]}}return best}
-function impBook(sheets){const CT=S.cjenik.map(x=>({x,jm:JMN(x.jm),t:tokz(x.n)}));const df={};CT.forEach(c=>c.t.forEach(t=>df[t]=(df[t]||0)+1));CT.idf={};for(const t in df)CT.idf[t]=1/df[t];CT.forEach(c=>c.W=c.t.reduce((a,t)=>a+CT.idf[t],0)||1);const res={secs:[],items:[],sheets:[]};
+function impBook(sheets){const CT=S.cjenik.map(x=>({x,jm:JMN(x.jm),t:tokz(x.n)}));const df={};CT.forEach(c=>c.t.forEach(t=>df[t]=(df[t]||0)+1));CT.idf={};for(const t in df)CT.idf[t]=1/df[t];CT.forEach(c=>c.W=c.t.reduce((a,t)=>a+CT.idf[t],0)||1);const res={secs:[],items:[],sheets:[],priced:0};
  sheets.forEach((sh,si)=>{if(!sh||!sh.rows)return;const p=impSheet(sh.rows,sh.name);if(!p||!p.items.length)return;
-  let f=res.secs.indexOf(p.sec);if(f<0){res.secs.push(p.sec);f=res.secs.length-1}
+  const secF=n=>{let f=res.secs.indexOf(n);if(f<0){res.secs.push(n);f=res.secs.length-1}return f};
   const rows=p.items.map(x=>x.row+sh.r0+1);res.sheets.push({i:si,name:sh.name,col:xcol(p.h.jc+sh.c0),first:Math.min(...rows),last:Math.max(...rows),n:p.items.length});
-  p.items.forEach(x=>{const L=naucFind(x.d,x.jm),m=L?null:ruleMatch(x.d,x.jm);res.items.push({id:uid(),c:m?m.c:null,f,n:x.d,jm:x.jm,q:r2(x.q),m:L?num(L.m):m?num(m.m):0,r:L?num(L.r):m?num(m.r):0,pz:m?!!m.pz:false,auto:false,ed:false,rb:x.rb,sug:L?'n':m?'c':null,src:{s:si,row:x.row+sh.r0+1}})})});
+  p.items.forEach(x=>{const f=secF(x.sec||p.sec);if(x.p>0){res.priced++;res.items.push({id:uid(),c:null,f,n:x.d,jm:x.jm,q:r2(x.q),m:0,r:r2(x.p),pz:false,auto:false,ed:false,rb:x.rb,sug:'p',src:{s:si,row:x.row+sh.r0+1}});return}
+   const L=naucFind(x.d,x.jm),m=L?null:ruleMatch(x.d,x.jm);res.items.push({id:uid(),c:m?m.c:null,f,n:x.d,jm:x.jm,q:r2(x.q),m:L?num(L.m):m?num(m.m):0,r:L?num(L.r):m?num(m.r):0,pz:m?!!m.pz:false,auto:false,ed:false,rb:x.rb,sug:L?'n':m?'c':null,src:{s:si,row:x.row+sh.r0+1}})})});
  return res}
 let XLSXP=null;
 function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);if(XLSXP)return XLSXP;XLSXP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>window.XLSX?res(window.XLSX):rej(new Error('x'));s.onerror=()=>{XLSXP=null;rej(new Error('net'))};document.head.appendChild(s)});return XLSXP}
@@ -792,9 +804,9 @@ async function impFile(file){modal(`<h3>Čitam troškovnik…</h3><p class="mut"
   <div class="infos"><div class="info"><span>Stavki</span><b>${res.items.length}</b></div><div class="info"><span>Dijelova</span><b>${res.secs.length}</b></div><div class="info"><span>S predloženom cijenom</span><b>${priced}</b></div><div class="info"><span>Bez cijene</span><b>${res.items.length-priced}</b></div></div>
   <div style="max-height:180px;overflow:auto;margin-bottom:12px">${res.secs.map((s,f)=>`<div class="sumr sub"><span>${esc(s)}</span><span>${res.items.filter(i=>i.f===f).length}</span></div>`).join('')}</div>
   <label class="fld"><span>Naručitelj / investitor</span><input id="iK" placeholder="Ime ili firma"></label><label class="fld"><span>Objekt / radovi</span><input id="iO" value="${esc(base)}"></label>
-  <p class="note" style="margin:0 0 12px">Gdje je moguće, cijena je predložena iz tvojih ranijih ponuda ili iz cjenika. Svaki prijedlog je označen da ga provjeriš, a stavke bez cijene upisuješ sam. Cijene koje jednom upišeš aplikacija pamti za sljedeće troškovnike.</p>
+  ${res.priced?`<label class="chk" style="background:var(--acc2);border-radius:12px;padding:6px 12px"><input type="checkbox" id="iL" checked><span>Troškovnik već ima upisane cijene (${res.priced} stavki). Zapamti ih za buduće ponude.</span></label>`:''}<p class="note" style="margin:0 0 12px">Gdje je moguće, cijena je predložena iz tvojih ranijih ponuda ili iz cjenika. Svaki prijedlog je označen da ga provjeriš, a stavke bez cijene upisuješ sam. Cijene koje jednom upišeš aplikacija pamti za sljedeće troškovnike.</p>
   <button class="btn pri wide" data-act="imp-ok">Napravi ponudu</button>`)}catch(e){closeModal();toast('Datoteku nije moguće pročitati')}}
-function impCreate(){if(!IMP)return;const {res,file}=IMP;const y=new Date().getFullYear();
+function impCreate(){if(!IMP)return;const {res,file}=IMP;if($('#iL')&&$('#iL').checked){S.nauc=S.nauc||{};res.items.forEach(i=>{if(i.sug==='p'&&i.r>0)S.nauc[naucKey(i.n,i.jm)]={m:0,r:i.r}})}const y=new Date().getFullYear();
  const pr={id:uid(),klijent:$('#iK').value.trim(),adresa:'',tel:'',email:'',objekt:$('#iO').value.trim(),broj:S.firma.broj+'/'+y,datum:today(),status:'ponuda',tpl:'uvoz',p:{},items:res.items,kor:0,pop:0,nep:0,nap:'',sit:[],tro:[],upd:Date.now(),secs:res.secs,imp:{file,sheets:res.sheets}};
  S.firma.broj=(+S.firma.broj||1)+1;S.projekti.push(pr);save();IMP=null;closeModal();UI.tab='tros';UI.sit=null;go('projekt',pr.id);toast('Ponuda napravljena iz troškovnika')}
 function copyCol(si){const pr=cur();if(!pr||!pr.imp)return;const sh=pr.imp.sheets.find(x=>x.i===si);if(!sh)return;const m={};pr.items.forEach(i=>{if(i.src&&i.src.s===si)m[i.src.row]=up(i,pr)});
