@@ -6,6 +6,10 @@ import base64
 def logo(f):
     return 'data:image/png;base64,'+base64.b64encode(open(os.path.join(ROOT,'tools','logos',f),'rb').read()).decode()
 FIRME = {
+  'buildup': {
+    'ime': 'Build Up',
+    'firma': "const VODO={naziv:'BUILD UP d.o.o.',adresa:'Mlini',tel:'',logo:'"+logo('buildup.png')+"'};",
+  },
   'alfaplan': {
     'ime': 'Alfaplan',
     'firma': "const VODO={naziv:'ALFAPLAN GRAĐENJE d.o.o.',adresa:'Marka Marojice 3, 20000 Dubrovnik',tel:'Tel: +385 20 333 030, Fax: +385 20 333 031, Mob: +385 91 1333 329',web:'www.alfaplan.hr',logo:'"+logo('alfaplan.png')+"'};",

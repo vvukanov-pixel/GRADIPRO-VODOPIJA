@@ -41,6 +41,7 @@ button{cursor:pointer}
 .top{background:var(--top);color:#fff;display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px);position:sticky;top:0;z-index:20}
 .brand{display:flex;align-items:center;gap:10px;font-family:Archivo,sans-serif;font-weight:800;font-size:20px;background:none;border:0;color:#fff;padding:4px 0}
 .brand svg{width:30px;height:30px}
+.brand-logo{background:#fff;border-radius:8px;padding:3px 7px;height:40px;display:flex;align-items:center;flex:none}.brand-logo img{height:34px;max-width:160px;object-fit:contain;display:block}
 .brand-v{font-style:normal;color:#e0581a;white-space:nowrap}
 .brand small{font:500 12px Inter,sans-serif;color:#b8bec5;display:block;margin-top:-2px}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -849,7 +850,8 @@ function mCj(x){const isNew=!x;x=x||{c:'u'+uid(),f:0,n:'',jm:'m²',m:0,r:0,mats:
 const matsH=()=>UI.eCj.mats.map((m,i)=>`<div class="mrow"><input data-mi="${i}" data-mk="0" value="${esc(m[0])}" aria-label="Materijal"><input data-mi="${i}" data-mk="1" value="${esc(m[1])}" aria-label="JM"><input data-mi="${i}" data-mk="2" inputmode="decimal" value="${esc(iv(m[2]))}" aria-label="Po jedinici"><input data-mi="${i}" data-mk="3" inputmode="decimal" value="${esc(iv(m[3]))}" aria-label="Gubitak"><button class="x" data-act="mat-del" data-i="${i}" aria-label="Ukloni">×</button></div>`).join('');
 
 /* ---------- render ---------- */
-function render(){const v=UI.view;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='projekt'&&b.dataset.v==='projekti')));
+let BRL=null;function brandUpd(){const L=S.firma.logo&&/^data:image\//.test(S.firma.logo)?S.firma.logo:'';if(L===BRL)return;BRL=L;const b=$('.brand');if(!b)return;if(!b.dataset.orig)b.dataset.orig=b.innerHTML;b.innerHTML=L?`<span class="brand-logo"><img src="${L}" alt="Logo"></span><span>GradiPro<small>ponude i troškovnici</small></span>`:b.dataset.orig}
+function render(){brandUpd();const v=UI.view;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='projekt'&&b.dataset.v==='projekti')));
  $('#app').innerHTML={projekti:vProjekti,projekt:vProjekt,procjena:vProcjena,kalkulatori:vKalk,cjenik:vCjenik,postavke:vPostavke}[v]()}
 const reTab=()=>{const pr=cur();if(!pr)return;const t=tot(pr);$('#tab').innerHTML={mjere:tMjere,tros:tTros,mat:tMat,sit:tSit,tro:tTro,pod:tPod}[UI.tab](pr,t);const h=$('#hdrTot');if(h)h.textContent=eur(t.uk)};
 
